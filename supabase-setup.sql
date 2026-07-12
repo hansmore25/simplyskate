@@ -39,6 +39,8 @@ create policy "admin write sessions" on sessions for all using (auth.role() = 'a
 create policy "public insert bookings" on bookings for insert with check (status = 'pending');
 -- Only signed-in admin can approve/reject
 create policy "admin update bookings" on bookings for update using (auth.role() = 'authenticated') with check (auth.role() = 'authenticated');
+-- Only signed-in admin can delete a booking
+create policy "admin delete bookings" on bookings for delete using (auth.role() = 'authenticated');
 
 -- Live updates for everyone watching the page
 alter publication supabase_realtime add table sizes, sessions, bookings;

@@ -16,6 +16,26 @@
     body { margin: 0; font-family: 'Inter', -apple-system, sans-serif; -webkit-font-smoothing: antialiased; }
     input:focus, button:focus { outline: 2px solid #2f6fed; outline-offset: 1px; }
     input[type="date"]::-webkit-calendar-picker-indicator { cursor: pointer; }
+
+    @media (max-width: 640px) {
+      .nav-bar { padding: 14px 16px !important; }
+      .nav-links { gap: 4px !important; }
+      .nav-links button { padding: 8px 10px !important; font-size: 13px !important; }
+      .main-area { padding: 24px 16px 72px !important; }
+      .session-card { flex-direction: column !important; align-items: flex-start !important; gap: 14px !important; }
+      .session-card-right { width: 100% !important; justify-content: space-between !important; }
+      .size-grid { grid-template-columns: repeat(3, 1fr) !important; }
+      .inv-grid { grid-template-columns: repeat(3, 1fr) !important; }
+      .admin-tabs { flex-wrap: wrap !important; }
+      .admin-tabs button { font-size: 12px !important; padding: 8px 10px !important; }
+      .pending-card { flex-direction: column !important; align-items: flex-start !important; gap: 12px !important; }
+      .pending-card-actions { width: 100% !important; }
+      .pending-card-actions button { flex: 1 !important; }
+      .all-booking-row { flex-direction: column !important; align-items: flex-start !important; gap: 4px !important; }
+      .session-edit-row { grid-template-columns: 1fr !important; }
+      .my-booking-card { flex-direction: column !important; align-items: flex-start !important; gap: 10px !important; }
+      .step-line { width: 28px !important; margin: 0 4px 20px !important; }
+    }
   </style>
 </helmet>
 
@@ -29,9 +49,9 @@
   </sc-if>
 
   <sc-if value="{{ isConfigured }}">
-  <nav style="position:sticky; top:0; z-index:10; background:#ffffff; border-bottom:1px solid #e3e6ea; display:flex; align-items:center; justify-content:space-between; padding:18px 32px;">
+  <nav class="nav-bar" style="position:sticky; top:0; z-index:10; background:#ffffff; border-bottom:1px solid #e3e6ea; display:flex; align-items:center; justify-content:space-between; padding:18px 32px;">
     <div style="font-size:22px; font-weight:800; letter-spacing:-0.02em; color:#14161a;">Skating<span style="color:#2f6fed;">.</span></div>
-    <div style="display:flex; align-items:center; gap:8px;">
+    <div class="nav-links" style="display:flex; align-items:center; gap:8px;">
       <button onClick="{{ goBook }}" style="{{ tabBookStyle }}" style-hover="{{ tabHoverStyle }}">Book a Slot</button>
       <button onClick="{{ goMy }}" style="{{ tabMyStyle }}" style-hover="{{ tabHoverStyle }}">My Bookings</button>
       <div style="width:1px; height:20px; background:#e3e6ea; margin:0 6px;"></div>
@@ -39,7 +59,7 @@
     </div>
   </nav>
 
-  <main style="max-width:900px; margin:0 auto; padding:40px 24px 96px;">
+  <main class="main-area" style="max-width:900px; margin:0 auto; padding:40px 24px 96px;">
 
     <!-- ============ BOOK VIEW ============ -->
     <sc-if value="{{isBookView}}" hint-placeholder-val="{{true}}">
@@ -52,7 +72,7 @@
                 <div style="{{ s.labelStyle }}">{{ s.label }}</div>
               </div>
               <sc-if value="{{ s.showLine }}">
-                <div style="{{ s.lineStyle }}"></div>
+                <div class="step-line" style="{{ s.lineStyle }}"></div>
               </sc-if>
             </div>
           </sc-for>
@@ -64,12 +84,12 @@
           <p style="font-size:15px; color:#6b7280; margin:0 0 28px;">Pick a time slot. Skate sizes available depend on the session.</p>
           <div style="display:flex; flex-direction:column; gap:12px;">
             <sc-for list="{{sessionCards}}" as="sess" hint-placeholder-count="3">
-              <div style="display:flex; align-items:center; justify-content:space-between; border:1px solid #e3e6ea; border-radius:12px; padding:20px 24px; background:#ffffff;">
+              <div class="session-card" style="display:flex; align-items:center; justify-content:space-between; border:1px solid #e3e6ea; border-radius:12px; padding:20px 24px; background:#ffffff;">
                 <div>
                   <div style="font-size:17px; font-weight:700; margin-bottom:4px;">{{ sess.label }}</div>
                   <div style="font-size:14px; color:#6b7280;">{{ sess.dateFormatted }} &middot; {{ sess.time }}</div>
                 </div>
-                <div style="display:flex; align-items:center; gap:20px;">
+                <div class="session-card-right" style="display:flex; align-items:center; gap:20px;">
                   <div style="{{ sess.availBadgeStyle }}">{{ sess.availText }}</div>
                   <button onClick="{{ sess.onSelect }}" disabled="{{ sess.disabled }}" style="{{ sess.buttonStyle }}">Select</button>
                 </div>
@@ -83,7 +103,7 @@
           <button onClick="{{ backToStep1 }}" style="background:none; border:none; color:#2f6fed; font-size:14px; font-weight:600; cursor:pointer; padding:0; margin-bottom:16px;">&larr; Change session</button>
           <h1 style="font-size:26px; font-weight:800; margin:0 0 6px; letter-spacing:-0.01em;">Choose a skate size</h1>
           <p style="font-size:15px; color:#6b7280; margin:0 0 28px;">{{ selectedSessionSummary }}</p>
-          <div style="display:grid; grid-template-columns:repeat(5, 1fr); gap:12px;">
+          <div class="size-grid" style="display:grid; grid-template-columns:repeat(5, 1fr); gap:12px;">
             <sc-for list="{{sizeOptions}}" as="opt" hint-placeholder-count="10">
               <button onClick="{{ opt.onSelect }}" disabled="{{ opt.disabled }}" style="{{ opt.style }}">
                 <div style="font-size:20px; font-weight:800;">{{ opt.size }}</div>
@@ -146,7 +166,7 @@
       <sc-if value="{{ showMyResults }}">
         <div style="display:flex; flex-direction:column; gap:12px;">
           <sc-for list="{{myBookingCards}}" as="b" hint-placeholder-count="2">
-            <div style="border:1px solid #e3e6ea; border-radius:12px; padding:18px 22px; display:flex; align-items:center; justify-content:space-between;">
+            <div class="my-booking-card" style="border:1px solid #e3e6ea; border-radius:12px; padding:18px 22px; display:flex; align-items:center; justify-content:space-between;">
               <div>
                 <div style="font-size:16px; font-weight:700; margin-bottom:4px;">{{ b.label }} &middot; Size {{ b.size }}</div>
                 <div style="font-size:13px; color:#6b7280;">{{ b.dateFormatted }} &middot; {{ b.time }} &middot; Ref {{ b.id }}</div>
@@ -176,7 +196,7 @@
 
       <sc-if value="{{ adminAuthed }}">
         <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:28px;">
-          <div style="display:flex; gap:8px;">
+          <div class="admin-tabs" style="display:flex; gap:8px;">
             <button onClick="{{ setAdminDash }}" style="{{ adminTabDashStyle }}">Dashboard</button>
             <button onClick="{{ setAdminInv }}" style="{{ adminTabInvStyle }}">Skate Inventory</button>
             <button onClick="{{ setAdminSess }}" style="{{ adminTabSessStyle }}">Sessions</button>
@@ -192,12 +212,12 @@
           </sc-if>
           <div style="display:flex; flex-direction:column; gap:10px; margin-bottom:36px;">
             <sc-for list="{{pendingCards}}" as="p" hint-placeholder-count="2">
-              <div style="border:1px solid #e3e6ea; border-radius:12px; padding:16px 20px; display:flex; align-items:center; justify-content:space-between; background:#fffdf5;">
+              <div class="pending-card" style="border:1px solid #e3e6ea; border-radius:12px; padding:16px 20px; display:flex; align-items:center; justify-content:space-between; background:#fffdf5;">
                 <div>
                   <div style="font-size:15px; font-weight:700;">{{ p.name }} <span style="font-weight:400; color:#6b7280;">&middot; @{{ p.telegram }}</span></div>
                   <div style="font-size:13px; color:#6b7280; margin-top:2px;">{{ p.label }} &middot; {{ p.dateFormatted }} &middot; {{ p.time }} &middot; Size {{ p.size }} &middot; Ref {{ p.id }}</div>
                 </div>
-                <div style="display:flex; gap:8px;">
+                <div class="pending-card-actions" style="display:flex; gap:8px;">
                   <button onClick="{{ p.onApprove }}" style="padding:9px 16px; border-radius:7px; border:none; background:#1f8a4c; color:#fff; font-size:13px; font-weight:700; cursor:pointer;">Approve</button>
                   <button onClick="{{ p.onReject }}" style="padding:9px 16px; border-radius:7px; border:1px solid #d7dbe1; background:#fff; color:#c93636; font-size:13px; font-weight:700; cursor:pointer;">Reject</button>
                 </div>
@@ -208,10 +228,14 @@
           <h2 style="font-size:18px; font-weight:800; margin:0 0 14px;">All bookings</h2>
           <div style="display:flex; flex-direction:column; gap:8px;">
             <sc-for list="{{allBookingCards}}" as="a" hint-placeholder-count="4">
-              <div style="border:1px solid #e3e6ea; border-radius:10px; padding:12px 18px; display:flex; align-items:center; justify-content:space-between; font-size:13px;">
+              <div class="all-booking-row" style="border:1px solid #e3e6ea; border-radius:10px; padding:12px 18px; display:flex; align-items:center; justify-content:space-between; font-size:13px; gap:12px;">
                 <div style="color:#14161a; font-weight:600;">{{ a.name }} <span style="font-weight:400; color:#9ca3af;">@{{ a.telegram }}</span></div>
                 <div style="color:#6b7280;">{{ a.label }} &middot; {{ a.dateFormatted }} &middot; Size {{ a.size }}</div>
-                <div style="{{ a.statusStyle }}">{{ a.statusText }}</div>
+                <div style="display:flex; align-items:center; gap:10px;">
+                  <div style="{{ a.statusStyle }}">{{ a.statusText }}</div>
+                  <button onClick="{{ a.onUndo }}" style="{{ a.undoButtonStyle }}">{{ a.undoLabel }}</button>
+                  <button onClick="{{ a.onDelete }}" style="padding:6px 12px; border-radius:6px; border:1px solid #f0c8c8; background:#fff; color:#c93636; font-size:12px; font-weight:700; cursor:pointer;">Delete</button>
+                </div>
               </div>
             </sc-for>
           </div>
@@ -221,7 +245,7 @@
         <sc-if value="{{ isAdminInv }}">
           <h2 style="font-size:18px; font-weight:800; margin:0 0 6px;">Skate inventory</h2>
           <p style="font-size:14px; color:#6b7280; margin:0 0 20px;">Total pairs owned per size. This caps how many can be booked per session.</p>
-          <div style="display:grid; grid-template-columns:repeat(5, 1fr); gap:12px; max-width:640px; margin-bottom:20px;">
+          <div class="inv-grid" style="display:grid; grid-template-columns:repeat(5, 1fr); gap:12px; max-width:640px; margin-bottom:20px;">
             <sc-for list="{{inventoryRows}}" as="row" hint-placeholder-count="10">
               <div style="border:1px solid #e3e6ea; border-radius:10px; padding:14px; text-align:center;">
                 <div style="font-size:13px; color:#6b7280; margin-bottom:8px; font-weight:600;">Size {{ row.size }}</div>
@@ -241,7 +265,7 @@
           <p style="font-size:14px; color:#6b7280; margin:0 0 20px;">Set the date, time and label for each bookable session.</p>
           <div style="display:flex; flex-direction:column; gap:10px; margin-bottom:24px;">
             <sc-for list="{{sessionRows}}" as="sr" hint-placeholder-count="3">
-              <div style="display:grid; grid-template-columns:1fr 1fr 1.4fr auto; gap:10px; align-items:center; border:1px solid #e3e6ea; border-radius:10px; padding:12px 14px;">
+              <div class="session-edit-row" style="display:grid; grid-template-columns:1fr 1fr 1.4fr auto; gap:10px; align-items:center; border:1px solid #e3e6ea; border-radius:10px; padding:12px 14px;">
                 <input type="date" value="{{ sr.date }}" onChange="{{ sr.onDateChange }}" style="padding:8px 10px; border:1px solid #d7dbe1; border-radius:6px; font-size:13px; font-family:inherit;"></input>
                 <input type="text" value="{{ sr.time }}" onChange="{{ sr.onTimeChange }}" placeholder="09:00 - 10:30" style="padding:8px 10px; border:1px solid #d7dbe1; border-radius:6px; font-size:13px; font-family:inherit;"></input>
                 <input type="text" value="{{ sr.label }}" onChange="{{ sr.onLabelChange }}" placeholder="Morning Session" style="padding:8px 10px; border:1px solid #d7dbe1; border-radius:6px; font-size:13px; font-family:inherit;"></input>
@@ -249,7 +273,7 @@
               </div>
             </sc-for>
           </div>
-          <div style="display:grid; grid-template-columns:1fr 1fr 1.4fr auto; gap:10px; align-items:center; border:1px dashed #d7dbe1; border-radius:10px; padding:12px 14px; background:#f7f8fa; margin-bottom:20px;">
+          <div class="session-edit-row" style="display:grid; grid-template-columns:1fr 1fr 1.4fr auto; gap:10px; align-items:center; border:1px dashed #d7dbe1; border-radius:10px; padding:12px 14px; background:#f7f8fa; margin-bottom:20px;">
             <input type="date" value="{{ newSession.date }}" onChange="{{ onNewDateChange }}" style="padding:8px 10px; border:1px solid #d7dbe1; border-radius:6px; font-size:13px; font-family:inherit;"></input>
             <input type="text" value="{{ newSession.time }}" onChange="{{ onNewTimeChange }}" placeholder="09:00 - 10:30" style="padding:8px 10px; border:1px solid #d7dbe1; border-radius:6px; font-size:13px; font-family:inherit;"></input>
             <input type="text" value="{{ newSession.label }}" onChange="{{ onNewLabelChange }}" placeholder="Morning Session" style="padding:8px 10px; border:1px solid #d7dbe1; border-radius:6px; font-size:13px; font-family:inherit;"></input>
@@ -265,6 +289,10 @@
 
   </main>
   </sc-if>
+
+  <sc-if value="{{ hasToast }}">
+    <div style="{{ toastStyle }}">{{ toast.text }}</div>
+  </sc-if>
 </div>
 
 </x-dc>
@@ -278,8 +306,8 @@ const DEFAULT_SESSIONS = [
 ];
 
 // Fill these in from Supabase Project Settings > API, then run the setup SQL (see chat).
-const SUPABASE_URL = 'YOUR_SUPABASE_URL';
-const SUPABASE_ANON_KEY = 'YOUR_SUPABASE_ANON_KEY';
+const SUPABASE_URL = 'https://xrrhyvwlklogkqlhbvep.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_qXC8j9HLE9hrrc_xP6heyg_avZ3tpAS';
 
 function fmtDate(dateStr) {
   try {
@@ -330,6 +358,18 @@ class Component extends DCLogic {
       .on('postgres_changes', { event:'*', schema:'public', table:'sessions' }, () => this.loadAll())
       .on('postgres_changes', { event:'*', schema:'public', table:'bookings' }, () => this.loadAll())
       .subscribe();
+    // Fallback poll in case realtime isn't enabled on the project — guarantees sync either way.
+    this._pollTimer = setInterval(() => this.loadAll(), 5000);
+  }
+
+  componentWillUnmount() {
+    if (this._pollTimer) clearInterval(this._pollTimer);
+  }
+
+  showToast(text, type) {
+    if (this._toastTimer) clearTimeout(this._toastTimer);
+    this.setState({ toast: { text, type } });
+    this._toastTimer = setTimeout(() => this.setState({ toast: null }), 3000);
   }
 
   async loadAll() {
@@ -340,14 +380,16 @@ class Component extends DCLogic {
     ]);
     const inventory = (sizes || []).map(r => ({ size:r.size, count:r.count }));
     const sess = (sessions || []).map(r => ({ id:r.id, date:r.date, time:r.time, label:r.label }));
-    this.setState({
+    this.setState(s => ({
       inventory,
       sessions: sess,
       bookings: (bookings || []).map(r => ({ id:r.id, sessionId:r.session_id, size:r.size, name:r.name, telegram:r.telegram, status:r.status, createdAt: new Date(r.created_at).getTime() })),
-      invDraft: inventory.map(r => ({...r})),
-      sessDraft: sess.map(r => ({...r})),
+      // Don't clobber an in-progress edit — only reset the draft to match the server
+      // when the admin has no unsaved changes pending.
+      invDraft: (!s.invDraft || JSON.stringify(s.invDraft) === JSON.stringify(s.inventory)) ? inventory.map(r => ({...r})) : s.invDraft,
+      sessDraft: (!s.sessDraft || JSON.stringify(s.sessDraft) === JSON.stringify(s.sessions)) ? sess.map(r => ({...r})) : s.sessDraft,
       loaded: true,
-    });
+    }));
   }
 
   takenFor(sessionId, size) {
@@ -472,8 +514,8 @@ class Component extends DCLogic {
         dateFormatted: sess ? fmtDate(sess.date) : '',
         time: sess ? sess.time : '',
         size: b.size,
-        onApprove: () => this.sb.from('bookings').update({ status:'approved' }).eq('id', b.id).then(() => this.loadAll()),
-        onReject: () => this.sb.from('bookings').update({ status:'rejected' }).eq('id', b.id).then(() => this.loadAll()),
+        onApprove: () => this.sb.from('bookings').update({ status:'approved' }).eq('id', b.id).then(({error}) => { this.loadAll(); this.showToast(error ? ('Failed: ' + error.message) : 'Booking approved', error ? 'error' : 'success'); }),
+        onReject: () => this.sb.from('bookings').update({ status:'rejected' }).eq('id', b.id).then(({error}) => { this.loadAll(); this.showToast(error ? ('Failed: ' + error.message) : 'Booking rejected', error ? 'error' : 'success'); }),
       };
     });
     const allBookingCards = sortedBookings.map(b => {
@@ -488,6 +530,13 @@ class Component extends DCLogic {
         size: b.size,
         statusText: text,
         statusStyle: `font-size:12px; font-weight:700; padding:4px 10px; border-radius:16px; background:${bg}; color:${color};`,
+        undoLabel: b.status === 'pending' ? '' : 'Undo to pending',
+        undoButtonStyle: `padding:6px 12px; border-radius:6px; border:1px solid #d7dbe1; background:#fff; color:#374151; font-size:12px; font-weight:700; cursor:pointer; display:${b.status === 'pending' ? 'none' : 'inline-block'};`,
+        onUndo: () => this.sb.from('bookings').update({ status:'pending' }).eq('id', b.id).then(({error}) => { this.loadAll(); this.showToast(error ? ('Failed: ' + error.message) : 'Booking set back to pending', error ? 'error' : 'success'); }),
+        onDelete: () => {
+          if (!window.confirm(`Delete this booking (${b.name}, size ${b.size})? This cannot be undone.`)) return;
+          this.sb.from('bookings').delete().eq('id', b.id).then(({error}) => { this.loadAll(); this.showToast(error ? ('Failed: ' + error.message) : 'Booking deleted', error ? 'error' : 'success'); });
+        },
       };
     });
 
@@ -557,7 +606,10 @@ class Component extends DCLogic {
           name: st.book.name.trim(), telegram: st.book.telegram.trim().replace(/^@/, ''),
           status: 'pending',
         };
-        this.sb.from('bookings').insert(row).then(() => this.loadAll());
+        this.sb.from('bookings').insert(row).then(({error}) => {
+          this.loadAll();
+          if (error) this.showToast('Failed to submit: ' + error.message, 'error');
+        });
         this.setState(s => ({ lastBookingId: id, book: { ...s.book, step:4 } }));
       },
       lastBookingId: st.lastBookingId,
@@ -629,9 +681,10 @@ class Component extends DCLogic {
       sessStatusStyle: `font-size:13px; font-weight:600; color:${sessDirty ? '#9a6b00' : '#1f8a4c'};`,
       saveInventory: () => {
         if (saveInvDisabled) return;
-        this.sb.from('sizes').upsert(st.invDraft.map(r => ({ size:r.size, count:r.count }))).then(() => {
+        this.sb.from('sizes').upsert(st.invDraft.map(r => ({ size:r.size, count:r.count }))).then(({error}) => {
           this.loadAll();
-          this.setState({ invSavedFlash:true });
+          this.setState({ invSavedFlash: !error });
+          this.showToast(error ? ('Failed to save: ' + error.message) : 'Inventory saved for everyone', error ? 'error' : 'success');
         });
       },
       saveSessions: () => {
@@ -643,13 +696,18 @@ class Component extends DCLogic {
         const ops = [];
         if (rows.length) ops.push(this.sb.from('sessions').upsert(rows));
         if (removed.length) ops.push(this.sb.from('sessions').delete().in('id', removed));
-        Promise.all(ops).then(() => {
+        Promise.all(ops).then((results) => {
+          const err = results.find(r => r && r.error);
           this.loadAll();
-          this.setState({ sessSavedFlash:true });
+          this.setState({ sessSavedFlash: !err });
+          this.showToast(err ? ('Failed to save: ' + err.error.message) : 'Sessions saved for everyone', err ? 'error' : 'success');
         });
       },
       isConfigured: st.configured,
       notConfigured: st.loaded && !st.configured,
+      toast: st.toast,
+      hasToast: !!st.toast,
+      toastStyle: st.toast ? `position:fixed; bottom:24px; left:50%; transform:translateX(-50%); padding:14px 22px; border-radius:10px; font-size:14px; font-weight:600; z-index:50; box-shadow:0 8px 24px rgba(0,0,0,0.15); background:${st.toast.type === 'error' ? '#c93636' : '#1f8a4c'}; color:#ffffff;` : '',
     };
   }
 }
