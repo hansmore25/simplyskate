@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<template id="__bundler_thumbnail"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><rect width="200" height="200" fill="#2f6fed"/><text x="100" y="115" font-family="Arial" font-size="70" font-weight="800" fill="#ffffff" text-anchor="middle">S</text></svg></template>
+<helmet>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: 'Inter', -apple-system, sans-serif; -webkit-font-smoothing: antialiased; }
+    input:focus, button:focus { outline: 2px solid #2f6fed; outline-offset: 1px; }
+    input[type="date"]::-webkit-calendar-picker-indicator { cursor: pointer; }
+  </style>
+</helmet>
+
+<div style="min-height:100vh; background:#ffffff; color:#14161a;">
+
+  <sc-if value="{{ notConfigured }}">
+    <div style="max-width:480px; margin:100px auto; text-align:center; padding:0 24px;">
+      <h1 style="font-size:22px; font-weight:800; margin:0 0 10px;">Connect Supabase to go live</h1>
+      <p style="font-size:14px; color:#6b7280; line-height:1.6;">This site needs a shared database so bookings and admin changes sync across everyone. Paste your Supabase project URL and anon key into the <code>SUPABASE_URL</code> / <code>SUPABASE_ANON_KEY</code> constants in the logic code, run the setup SQL, then reload.</p>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ isConfigured }}">
+  <nav style="position:sticky; top:0; z-index:10; background:#ffffff; border-bottom:1px solid #e3e6ea; display:flex; align-items:center; justify-content:space-between; padding:18px 32px;">
+    <div style="font-size:22px; font-weight:800; letter-spacing:-0.02em; color:#14161a;">Skating<span style="color:#2f6fed;">.</span></div>
+    <div style="display:flex; align-items:center; gap:8px;">
+      <button onClick="{{ goBook }}" style="{{ tabBookStyle }}" style-hover="{{ tabHoverStyle }}">Book a Slot</button>
+      <button onClick="{{ goMy }}" style="{{ tabMyStyle }}" style-hover="{{ tabHoverStyle }}">My Bookings</button>
+      <div style="width:1px; height:20px; background:#e3e6ea; margin:0 6px;"></div>
+      <button onClick="{{ goAdmin }}" style="{{ tabAdminStyle }}" style-hover="{{ tabHoverStyle }}">Admin</button>
+    </div>
+  </nav>
+
+  <main style="max-width:900px; margin:0 auto; padding:40px 24px 96px;">
+
+    <!-- ============ BOOK VIEW ============ -->
+    <sc-if value="{{isBookView}}" hint-placeholder-val="{{true}}">
+      <div>
+        <div style="display:flex; align-items:center; justify-content:center; gap:0; margin-bottom:40px;">
+          <sc-for list="{{steps}}" as="s" hint-placeholder-count="4">
+            <div style="display:flex; align-items:center;">
+              <div style="display:flex; flex-direction:column; align-items:center; gap:8px;">
+                <div style="{{ s.circleStyle }}">{{ s.n }}</div>
+                <div style="{{ s.labelStyle }}">{{ s.label }}</div>
+              </div>
+              <sc-if value="{{ s.showLine }}">
+                <div style="{{ s.lineStyle }}"></div>
+              </sc-if>
+            </div>
+          </sc-for>
+        </div>
+
+        <!-- STEP 1: SESSION -->
+        <sc-if value="{{ isStep1 }}">
+          <h1 style="font-size:26px; font-weight:800; margin:0 0 6px; letter-spacing:-0.01em;">Choose a session</h1>
+          <p style="font-size:15px; color:#6b7280; margin:0 0 28px;">Pick a time slot. Skate sizes available depend on the session.</p>
+          <div style="display:flex; flex-direction:column; gap:12px;">
+            <sc-for list="{{sessionCards}}" as="sess" hint-placeholder-count="3">
+              <div style="display:flex; align-items:center; justify-content:space-between; border:1px solid #e3e6ea; border-radius:12px; padding:20px 24px; background:#ffffff;">
+                <div>
+                  <div style="font-size:17px; font-weight:700; margin-bottom:4px;">{{ sess.label }}</div>
+                  <div style="font-size:14px; color:#6b7280;">{{ sess.dateFormatted }} &middot; {{ sess.time }}</div>
+                </div>
+                <div style="display:flex; align-items:center; gap:20px;">
+                  <div style="{{ sess.availBadgeStyle }}">{{ sess.availText }}</div>
+                  <button onClick="{{ sess.onSelect }}" disabled="{{ sess.disabled }}" style="{{ sess.buttonStyle }}">Select</button>
+                </div>
+              </div>
+            </sc-for>
+          </div>
+        </sc-if>
+
+        <!-- STEP 2: SIZE -->
+        <sc-if value="{{ isStep2 }}">
+          <button onClick="{{ backToStep1 }}" style="background:none; border:none; color:#2f6fed; font-size:14px; font-weight:600; cursor:pointer; padding:0; margin-bottom:16px;">&larr; Change session</button>
+          <h1 style="font-size:26px; font-weight:800; margin:0 0 6px; letter-spacing:-0.01em;">Choose a skate size</h1>
+          <p style="font-size:15px; color:#6b7280; margin:0 0 28px;">{{ selectedSessionSummary }}</p>
+          <div style="display:grid; grid-template-columns:repeat(5, 1fr); gap:12px;">
+            <sc-for list="{{sizeOptions}}" as="opt" hint-placeholder-count="10">
+              <button onClick="{{ opt.onSelect }}" disabled="{{ opt.disabled }}" style="{{ opt.style }}">
+                <div style="font-size:20px; font-weight:800;">{{ opt.size }}</div>
+                <div style="{{ opt.availStyle }}">{{ opt.availLabel }}</div>
+              </button>
+            </sc-for>
+          </div>
+        </sc-if>
+
+        <!-- STEP 3: DETAILS -->
+        <sc-if value="{{ isStep3 }}">
+          <button onClick="{{ backToStep2 }}" style="background:none; border:none; color:#2f6fed; font-size:14px; font-weight:600; cursor:pointer; padding:0; margin-bottom:16px;">&larr; Change size</button>
+          <h1 style="font-size:26px; font-weight:800; margin:0 0 24px; letter-spacing:-0.01em;">Your details</h1>
+          <div style="border:1px solid #e3e6ea; border-radius:12px; padding:20px 24px; background:#f7f8fa; margin-bottom:24px;">
+            <div style="font-size:14px; color:#6b7280; margin-bottom:4px;">Booking summary</div>
+            <div style="font-size:16px; font-weight:700;">{{ summaryLine }}</div>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:16px; max-width:420px;">
+            <label style="display:flex; flex-direction:column; gap:6px;">
+              <span style="font-size:13px; font-weight:600; color:#374151;">Name</span>
+              <input type="text" value="{{ book.name }}" onChange="{{ onNameChange }}" placeholder="Your full name" style="padding:12px 14px; border:1px solid #d7dbe1; border-radius:8px; font-size:15px; font-family:inherit;"></input>
+            </label>
+            <label style="display:flex; flex-direction:column; gap:6px;">
+              <span style="font-size:13px; font-weight:600; color:#374151;">Telegram handle</span>
+              <input type="text" value="{{ book.telegram }}" onChange="{{ onTelegramChange }}" placeholder="@yourhandle" style="padding:12px 14px; border:1px solid #d7dbe1; border-radius:8px; font-size:15px; font-family:inherit;"></input>
+              <span style="font-size:12px; color:#9ca3af;">We'll message you here once an admin reviews your booking.</span>
+            </label>
+            <button onClick="{{ confirmBooking }}" disabled="{{ confirmDisabled }}" style="{{ confirmButtonStyle }}">Submit booking request</button>
+          </div>
+        </sc-if>
+
+        <!-- STEP 4: DONE -->
+        <sc-if value="{{ isStep4 }}">
+          <div style="text-align:center; padding:48px 24px;">
+            <div style="width:56px; height:56px; border-radius:50%; background:#eaf1ff; color:#2f6fed; display:flex; align-items:center; justify-content:center; font-size:28px; font-weight:800; margin:0 auto 20px;">&#10003;</div>
+            <h1 style="font-size:26px; font-weight:800; margin:0 0 10px;">Request submitted</h1>
+            <p style="font-size:15px; color:#6b7280; margin:0 0 4px; max-width:420px; margin-left:auto; margin-right:auto;">Your booking is pending admin approval. We'll confirm via Telegram once it's reviewed.</p>
+            <div style="display:inline-block; margin-top:20px; padding:10px 18px; border-radius:8px; background:#f7f8fa; border:1px solid #e3e6ea; font-size:14px; font-weight:700; letter-spacing:0.03em;">Ref: {{ lastBookingId }}</div>
+            <div style="margin-top:32px;">
+              <button onClick="{{ resetBooking }}" style="padding:12px 24px; border-radius:8px; border:1px solid #d7dbe1; background:#ffffff; color:#14161a; font-size:14px; font-weight:600; cursor:pointer;">Book another slot</button>
+            </div>
+          </div>
+        </sc-if>
+      </div>
+    </sc-if>
+
+    <!-- ============ MY BOOKINGS VIEW ============ -->
+    <sc-if value="{{isMyView}}">
+      <h1 style="font-size:26px; font-weight:800; margin:0 0 6px; letter-spacing:-0.01em;">My bookings</h1>
+      <p style="font-size:15px; color:#6b7280; margin:0 0 24px;">Enter your Telegram handle to check your booking status.</p>
+      <div style="display:flex; gap:10px; max-width:420px; margin-bottom:32px;">
+        <input type="text" value="{{ myTelegram }}" onChange="{{ onMyTelegramChange }}" placeholder="@yourhandle" style="flex:1; padding:12px 14px; border:1px solid #d7dbe1; border-radius:8px; font-size:15px; font-family:inherit;"></input>
+        <button onClick="{{ searchMyBookings }}" style="padding:12px 20px; border-radius:8px; border:none; background:#2f6fed; color:#ffffff; font-size:14px; font-weight:700; cursor:pointer;">Search</button>
+      </div>
+
+      <sc-if value="{{ showMyEmpty }}">
+        <div style="text-align:center; padding:40px; color:#6b7280; font-size:15px;">No bookings found for that handle.</div>
+      </sc-if>
+
+      <sc-if value="{{ showMyResults }}">
+        <div style="display:flex; flex-direction:column; gap:12px;">
+          <sc-for list="{{myBookingCards}}" as="b" hint-placeholder-count="2">
+            <div style="border:1px solid #e3e6ea; border-radius:12px; padding:18px 22px; display:flex; align-items:center; justify-content:space-between;">
+              <div>
+                <div style="font-size:16px; font-weight:700; margin-bottom:4px;">{{ b.label }} &middot; Size {{ b.size }}</div>
+                <div style="font-size:13px; color:#6b7280;">{{ b.dateFormatted }} &middot; {{ b.time }} &middot; Ref {{ b.id }}</div>
+              </div>
+              <div style="{{ b.statusStyle }}">{{ b.statusText }}</div>
+            </div>
+          </sc-for>
+        </div>
+      </sc-if>
+    </sc-if>
+
+    <!-- ============ ADMIN VIEW ============ -->
+    <sc-if value="{{isAdminView}}">
+
+      <sc-if value="{{ needsPin }}">
+        <div style="max-width:340px; margin:80px auto 0; text-align:center;">
+          <h1 style="font-size:22px; font-weight:800; margin:0 0 6px;">Admin sign in</h1>
+          <p style="font-size:14px; color:#6b7280; margin:0 0 24px;">Sign in with the admin account to manage bookings.</p>
+          <input type="email" value="{{ authEmail }}" onChange="{{ onAuthEmailChange }}" placeholder="Email" style="width:100%; padding:12px 14px; border:1px solid #d7dbe1; border-radius:8px; font-size:15px; font-family:inherit; margin-bottom:10px;"></input>
+          <input type="password" value="{{ authPassword }}" onChange="{{ onAuthPasswordChange }}" placeholder="Password" style="width:100%; padding:12px 14px; border:1px solid #d7dbe1; border-radius:8px; font-size:15px; font-family:inherit; margin-bottom:12px;"></input>
+          <button onClick="{{ adminSignIn }}" style="width:100%; padding:12px; border-radius:8px; border:none; background:#2f6fed; color:#ffffff; font-size:14px; font-weight:700; cursor:pointer;">Sign in</button>
+          <sc-if value="{{ authError }}">
+            <div style="color:#c93636; font-size:13px; margin-top:10px;">Incorrect email or password.</div>
+          </sc-if>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ adminAuthed }}">
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:28px;">
+          <div style="display:flex; gap:8px;">
+            <button onClick="{{ setAdminDash }}" style="{{ adminTabDashStyle }}">Dashboard</button>
+            <button onClick="{{ setAdminInv }}" style="{{ adminTabInvStyle }}">Skate Inventory</button>
+            <button onClick="{{ setAdminSess }}" style="{{ adminTabSessStyle }}">Sessions</button>
+          </div>
+          <button onClick="{{ logoutAdmin }}" style="background:none; border:none; color:#6b7280; font-size:13px; font-weight:600; cursor:pointer;">Sign out</button>
+        </div>
+
+        <!-- DASHBOARD -->
+        <sc-if value="{{ isAdminDash }}">
+          <h2 style="font-size:18px; font-weight:800; margin:0 0 14px;">Pending approval ({{ pendingCount }})</h2>
+          <sc-if value="{{ noPending }}">
+            <div style="padding:24px; border:1px dashed #e3e6ea; border-radius:12px; color:#6b7280; font-size:14px; margin-bottom:36px;">No pending requests right now.</div>
+          </sc-if>
+          <div style="display:flex; flex-direction:column; gap:10px; margin-bottom:36px;">
+            <sc-for list="{{pendingCards}}" as="p" hint-placeholder-count="2">
+              <div style="border:1px solid #e3e6ea; border-radius:12px; padding:16px 20px; display:flex; align-items:center; justify-content:space-between; background:#fffdf5;">
+                <div>
+                  <div style="font-size:15px; font-weight:700;">{{ p.name }} <span style="font-weight:400; color:#6b7280;">&middot; @{{ p.telegram }}</span></div>
+                  <div style="font-size:13px; color:#6b7280; margin-top:2px;">{{ p.label }} &middot; {{ p.dateFormatted }} &middot; {{ p.time }} &middot; Size {{ p.size }} &middot; Ref {{ p.id }}</div>
+                </div>
+                <div style="display:flex; gap:8px;">
+                  <button onClick="{{ p.onApprove }}" style="padding:9px 16px; border-radius:7px; border:none; background:#1f8a4c; color:#fff; font-size:13px; font-weight:700; cursor:pointer;">Approve</button>
+                  <button onClick="{{ p.onReject }}" style="padding:9px 16px; border-radius:7px; border:1px solid #d7dbe1; background:#fff; color:#c93636; font-size:13px; font-weight:700; cursor:pointer;">Reject</button>
+                </div>
+              </div>
+            </sc-for>
+          </div>
+
+          <h2 style="font-size:18px; font-weight:800; margin:0 0 14px;">All bookings</h2>
+          <div style="display:flex; flex-direction:column; gap:8px;">
+            <sc-for list="{{allBookingCards}}" as="a" hint-placeholder-count="4">
+              <div style="border:1px solid #e3e6ea; border-radius:10px; padding:12px 18px; display:flex; align-items:center; justify-content:space-between; font-size:13px;">
+                <div style="color:#14161a; font-weight:600;">{{ a.name }} <span style="font-weight:400; color:#9ca3af;">@{{ a.telegram }}</span></div>
+                <div style="color:#6b7280;">{{ a.label }} &middot; {{ a.dateFormatted }} &middot; Size {{ a.size }}</div>
+                <div style="{{ a.statusStyle }}">{{ a.statusText }}</div>
+              </div>
+            </sc-for>
+          </div>
+        </sc-if>
+
+        <!-- INVENTORY -->
+        <sc-if value="{{ isAdminInv }}">
+          <h2 style="font-size:18px; font-weight:800; margin:0 0 6px;">Skate inventory</h2>
+          <p style="font-size:14px; color:#6b7280; margin:0 0 20px;">Total pairs owned per size. This caps how many can be booked per session.</p>
+          <div style="display:grid; grid-template-columns:repeat(5, 1fr); gap:12px; max-width:640px; margin-bottom:20px;">
+            <sc-for list="{{inventoryRows}}" as="row" hint-placeholder-count="10">
+              <div style="border:1px solid #e3e6ea; border-radius:10px; padding:14px; text-align:center;">
+                <div style="font-size:13px; color:#6b7280; margin-bottom:8px; font-weight:600;">Size {{ row.size }}</div>
+                <input type="number" min="0" value="{{ row.count }}" onChange="{{ row.onChange }}" style="width:100%; text-align:center; padding:8px; border:1px solid #d7dbe1; border-radius:6px; font-size:16px; font-weight:700; font-family:inherit;"></input>
+              </div>
+            </sc-for>
+          </div>
+          <div style="display:flex; align-items:center; gap:16px;">
+            <button onClick="{{ saveInventory }}" disabled="{{ saveInvDisabled }}" style="{{ saveInvButtonStyle }}">Save changes</button>
+            <span style="{{ invStatusStyle }}">{{ invStatusText }}</span>
+          </div>
+        </sc-if>
+
+        <!-- SESSIONS -->
+        <sc-if value="{{ isAdminSess }}">
+          <h2 style="font-size:18px; font-weight:800; margin:0 0 6px;">Sessions</h2>
+          <p style="font-size:14px; color:#6b7280; margin:0 0 20px;">Set the date, time and label for each bookable session.</p>
+          <div style="display:flex; flex-direction:column; gap:10px; margin-bottom:24px;">
+            <sc-for list="{{sessionRows}}" as="sr" hint-placeholder-count="3">
+              <div style="display:grid; grid-template-columns:1fr 1fr 1.4fr auto; gap:10px; align-items:center; border:1px solid #e3e6ea; border-radius:10px; padding:12px 14px;">
+                <input type="date" value="{{ sr.date }}" onChange="{{ sr.onDateChange }}" style="padding:8px 10px; border:1px solid #d7dbe1; border-radius:6px; font-size:13px; font-family:inherit;"></input>
+                <input type="text" value="{{ sr.time }}" onChange="{{ sr.onTimeChange }}" placeholder="09:00 - 10:30" style="padding:8px 10px; border:1px solid #d7dbe1; border-radius:6px; font-size:13px; font-family:inherit;"></input>
+                <input type="text" value="{{ sr.label }}" onChange="{{ sr.onLabelChange }}" placeholder="Morning Session" style="padding:8px 10px; border:1px solid #d7dbe1; border-radius:6px; font-size:13px; font-family:inherit;"></input>
+                <button onClick="{{ sr.onDelete }}" style="padding:8px 12px; border-radius:6px; border:1px solid #d7dbe1; background:#fff; color:#c93636; font-size:12px; font-weight:700; cursor:pointer;">Delete</button>
+              </div>
+            </sc-for>
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr 1.4fr auto; gap:10px; align-items:center; border:1px dashed #d7dbe1; border-radius:10px; padding:12px 14px; background:#f7f8fa; margin-bottom:20px;">
+            <input type="date" value="{{ newSession.date }}" onChange="{{ onNewDateChange }}" style="padding:8px 10px; border:1px solid #d7dbe1; border-radius:6px; font-size:13px; font-family:inherit;"></input>
+            <input type="text" value="{{ newSession.time }}" onChange="{{ onNewTimeChange }}" placeholder="09:00 - 10:30" style="padding:8px 10px; border:1px solid #d7dbe1; border-radius:6px; font-size:13px; font-family:inherit;"></input>
+            <input type="text" value="{{ newSession.label }}" onChange="{{ onNewLabelChange }}" placeholder="Morning Session" style="padding:8px 10px; border:1px solid #d7dbe1; border-radius:6px; font-size:13px; font-family:inherit;"></input>
+            <button onClick="{{ addSession }}" disabled="{{ addSessionDisabled }}" style="{{ addSessionButtonStyle }}">Add</button>
+          </div>
+          <div style="display:flex; align-items:center; gap:16px;">
+            <button onClick="{{ saveSessions }}" disabled="{{ saveSessDisabled }}" style="{{ saveSessButtonStyle }}">Save changes</button>
+            <span style="{{ sessStatusStyle }}">{{ sessStatusText }}</span>
+          </div>
+        </sc-if>
+      </sc-if>
+    </sc-if>
+
+  </main>
+  </sc-if>
+</div>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+const SIZE_LIST = [36,37,38,39,40,41,42,43,44,45];
+const DEFAULT_INVENTORY = {36:2,37:3,38:1,39:8,40:3,41:5,42:5,43:1,44:2,45:1};
+const DEFAULT_SESSIONS = [
+  { id:'sess-1', date:'2026-07-13', time:'09:00 - 10:30', label:'Morning Session' },
+  { id:'sess-2', date:'2026-07-13', time:'14:00 - 15:30', label:'Afternoon Session' },
+  { id:'sess-3', date:'2026-07-14', time:'09:00 - 10:30', label:'Morning Session' },
+];
+
+// Fill these in from Supabase Project Settings > API, then run the setup SQL (see chat).
+const SUPABASE_URL = 'YOUR_SUPABASE_URL';
+const SUPABASE_ANON_KEY = 'YOUR_SUPABASE_ANON_KEY';
+
+function fmtDate(dateStr) {
+  try {
+    const d = new Date(dateStr + 'T00:00:00');
+    return d.toLocaleDateString('en-US', { weekday:'short', day:'numeric', month:'short' });
+  } catch(e) { return dateStr; }
+}
+
+class Component extends DCLogic {
+  state = {
+    view: 'book',
+    adminAuthed: false,
+    pinInput: '',
+    pinError: false,
+    adminTab: 'dashboard',
+    book: { step:1, sessionId:null, size:null, name:'', telegram:'' },
+    lastBookingId: null,
+    myTelegram: '',
+    mySearched: false,
+    newSession: { date:'', time:'', label:'' },
+    inventory: SIZE_LIST.map(s => ({ size:s, count: DEFAULT_INVENTORY[s] })),
+    sessions: DEFAULT_SESSIONS.slice(),
+    bookings: [],
+    loaded: false,
+    configured: false,
+    invDraft: null,
+    sessDraft: null,
+    invSavedFlash: false,
+    sessSavedFlash: false,
+    authEmail: '',
+    authPassword: '',
+    authError: false,
+  };
+
+  async componentDidMount() {
+    if (!SUPABASE_URL.startsWith('http')) { this.setState({ loaded:true, configured:false }); return; }
+    const { createClient } = await import('https://esm.sh/@supabase/supabase-js@2');
+    this.sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    this.setState({ configured:true });
+
+    const { data: { session } } = await this.sb.auth.getSession();
+    this.setState({ adminAuthed: !!session });
+    this.sb.auth.onAuthStateChange((_event, sess) => this.setState({ adminAuthed: !!sess }));
+
+    await this.loadAll();
+    this.sb.channel('public:all-tables')
+      .on('postgres_changes', { event:'*', schema:'public', table:'sizes' }, () => this.loadAll())
+      .on('postgres_changes', { event:'*', schema:'public', table:'sessions' }, () => this.loadAll())
+      .on('postgres_changes', { event:'*', schema:'public', table:'bookings' }, () => this.loadAll())
+      .subscribe();
+  }
+
+  async loadAll() {
+    const [{ data: sizes }, { data: sessions }, { data: bookings }] = await Promise.all([
+      this.sb.from('sizes').select('*').order('size'),
+      this.sb.from('sessions').select('*').order('date').order('time'),
+      this.sb.from('bookings').select('*').order('created_at', { ascending:false }),
+    ]);
+    const inventory = (sizes || []).map(r => ({ size:r.size, count:r.count }));
+    const sess = (sessions || []).map(r => ({ id:r.id, date:r.date, time:r.time, label:r.label }));
+    this.setState({
+      inventory,
+      sessions: sess,
+      bookings: (bookings || []).map(r => ({ id:r.id, sessionId:r.session_id, size:r.size, name:r.name, telegram:r.telegram, status:r.status, createdAt: new Date(r.created_at).getTime() })),
+      invDraft: inventory.map(r => ({...r})),
+      sessDraft: sess.map(r => ({...r})),
+      loaded: true,
+    });
+  }
+
+  takenFor(sessionId, size) {
+    return this.state.bookings.filter(b => b.sessionId === sessionId && b.size === size && (b.status === 'pending' || b.status === 'approved')).length;
+  }
+
+  invFor(size) {
+    const row = this.state.inventory.find(r => r.size === size);
+    return row ? row.count : 0;
+  }
+
+  renderVals() {
+    const st = this.state;
+    const view = st.view;
+
+    const navBase = "padding:9px 16px; border-radius:8px; border:none; background:none; font-size:14px; font-weight:600; cursor:pointer;";
+    const tabBookStyle = navBase + (view === 'book' ? " color:#2f6fed; background:#eaf1ff;" : " color:#6b7280;");
+    const tabMyStyle = navBase + (view === 'my' ? " color:#2f6fed; background:#eaf1ff;" : " color:#6b7280;");
+    const tabAdminStyle = navBase + (view === 'admin' ? " color:#2f6fed; background:#eaf1ff;" : " color:#9ca3af;");
+    const tabHoverStyle = "background:#f2f4f7;";
+
+    // ---- step indicator ----
+    const stepDefs = [{n:1,label:'Session'},{n:2,label:'Size'},{n:3,label:'Details'},{n:4,label:'Confirmed'}];
+    const curStep = st.book.step;
+    const steps = stepDefs.map((d,i) => {
+      const done = d.n < curStep;
+      const active = d.n === curStep;
+      const circleBg = done || active ? '#2f6fed' : '#f0f1f3';
+      const circleColor = done || active ? '#ffffff' : '#9ca3af';
+      return {
+        n: d.n,
+        label: d.label,
+        circleStyle: `width:32px; height:32px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:700; background:${circleBg}; color:${circleColor};`,
+        labelStyle: `font-size:12px; font-weight:600; color:${active ? '#14161a' : '#9ca3af'};`,
+        showLine: i < stepDefs.length - 1,
+        lineStyle: `width:64px; height:2px; background:${done ? '#2f6fed' : '#e3e6ea'}; margin:0 10px 20px;`,
+      };
+    });
+
+    // ---- session cards (step 1) ----
+    const sortedSessions = st.sessions.slice().sort((a,b) => (a.date+a.time).localeCompare(b.date+b.time));
+    const sessionCards = sortedSessions.map(sess => {
+      const totalAvail = SIZE_LIST.reduce((sum, size) => sum + Math.max(0, this.invFor(size) - this.takenFor(sess.id, size)), 0);
+      const disabled = totalAvail <= 0;
+      return {
+        id: sess.id,
+        label: sess.label,
+        time: sess.time,
+        dateFormatted: fmtDate(sess.date),
+        availText: disabled ? 'Full' : `${totalAvail} pairs left`,
+        availBadgeStyle: `font-size:13px; font-weight:700; padding:6px 12px; border-radius:20px; background:${disabled ? '#fdeaea' : '#eaf1ff'}; color:${disabled ? '#c93636' : '#2f6fed'};`,
+        disabled,
+        buttonStyle: `padding:10px 20px; border-radius:8px; border:none; font-size:14px; font-weight:700; cursor:${disabled ? 'not-allowed' : 'pointer'}; background:${disabled ? '#f0f1f3' : '#2f6fed'}; color:${disabled ? '#9ca3af' : '#ffffff'};`,
+        onSelect: () => { if (!disabled) this.setState(s => ({ book: { ...s.book, sessionId: sess.id, step: 2 } })); },
+      };
+    });
+
+    // ---- selected session context ----
+    const selSession = st.sessions.find(s => s.id === st.book.sessionId) || null;
+    const selectedSessionSummary = selSession ? `${selSession.label} · ${fmtDate(selSession.date)} · ${selSession.time}` : '';
+
+    const sizeOptions = SIZE_LIST.map(size => {
+      const avail = selSession ? Math.max(0, this.invFor(size) - this.takenFor(selSession.id, size)) : 0;
+      const disabled = avail <= 0;
+      const selected = st.book.size === size;
+      let bg = '#ffffff', border = '#d7dbe1', color = '#14161a';
+      if (disabled) { bg = '#f7f8fa'; border = '#e3e6ea'; color = '#c1c5cb'; }
+      else if (selected) { bg = '#2f6fed'; border = '#2f6fed'; color = '#ffffff'; }
+      return {
+        size,
+        disabled,
+        style: `padding:16px 8px; border-radius:10px; border:2px solid ${border}; background:${bg}; color:${color}; cursor:${disabled ? 'not-allowed' : 'pointer'}; display:flex; flex-direction:column; align-items:center; gap:4px;`,
+        availStyle: `font-size:11px; font-weight:600; color:${disabled ? '#c1c5cb' : (selected ? '#eaf1ff' : '#6b7280')};`,
+        availLabel: disabled ? 'Full' : `${avail} left`,
+        onSelect: () => { if (!disabled) this.setState(s => ({ book: { ...s.book, size, step: 3 } })); },
+      };
+    });
+
+    const summaryLine = selSession ? `${selSession.label} · ${fmtDate(selSession.date)} · ${selSession.time} · Size ${st.book.size}` : '';
+    const confirmDisabled = !(st.book.name.trim() && st.book.telegram.trim());
+    const confirmButtonStyle = `padding:14px; border-radius:8px; border:none; font-size:15px; font-weight:700; cursor:${confirmDisabled ? 'not-allowed' : 'pointer'}; background:${confirmDisabled ? '#f0f1f3' : '#2f6fed'}; color:${confirmDisabled ? '#9ca3af' : '#ffffff'};`;
+
+    // ---- my bookings ----
+    const normTg = (t) => (t || '').trim().replace(/^@/, '').toLowerCase();
+    const myMatches = st.mySearched && normTg(st.myTelegram)
+      ? st.bookings.filter(b => normTg(b.telegram) === normTg(st.myTelegram))
+      : [];
+    const statusColors = {
+      pending: ['#fff6e0', '#9a6b00', 'Pending'],
+      approved: ['#e8f7ee', '#1f8a4c', 'Approved'],
+      rejected: ['#fdeaea', '#c93636', 'Rejected'],
+    };
+    const myBookingCards = myMatches.map(b => {
+      const sess = st.sessions.find(s => s.id === b.sessionId);
+      const [bg, color, text] = statusColors[b.status] || statusColors.pending;
+      return {
+        id: b.id,
+        label: sess ? sess.label : 'Session removed',
+        size: b.size,
+        dateFormatted: sess ? fmtDate(sess.date) : '',
+        time: sess ? sess.time : '',
+        statusText: text,
+        statusStyle: `font-size:12px; font-weight:700; padding:6px 12px; border-radius:20px; background:${bg}; color:${color};`,
+      };
+    });
+
+    // ---- admin ----
+    const adminTabBase = "padding:9px 16px; border-radius:8px; border:none; font-size:13px; font-weight:600; cursor:pointer;";
+    const adminTabDashStyle = adminTabBase + (st.adminTab === 'dashboard' ? " color:#2f6fed; background:#eaf1ff;" : " color:#6b7280; background:none;");
+    const adminTabInvStyle = adminTabBase + (st.adminTab === 'inventory' ? " color:#2f6fed; background:#eaf1ff;" : " color:#6b7280; background:none;");
+    const adminTabSessStyle = adminTabBase + (st.adminTab === 'sessions' ? " color:#2f6fed; background:#eaf1ff;" : " color:#6b7280; background:none;");
+
+    const sortedBookings = st.bookings.slice().sort((a,b) => b.createdAt - a.createdAt);
+    const pending = sortedBookings.filter(b => b.status === 'pending');
+    const pendingCards = pending.map(b => {
+      const sess = st.sessions.find(s => s.id === b.sessionId);
+      return {
+        id: b.id,
+        name: b.name,
+        telegram: (b.telegram || '').replace(/^@/, ''),
+        label: sess ? sess.label : 'Session removed',
+        dateFormatted: sess ? fmtDate(sess.date) : '',
+        time: sess ? sess.time : '',
+        size: b.size,
+        onApprove: () => this.sb.from('bookings').update({ status:'approved' }).eq('id', b.id).then(() => this.loadAll()),
+        onReject: () => this.sb.from('bookings').update({ status:'rejected' }).eq('id', b.id).then(() => this.loadAll()),
+      };
+    });
+    const allBookingCards = sortedBookings.map(b => {
+      const sess = st.sessions.find(s => s.id === b.sessionId);
+      const [bg, color, text] = statusColors[b.status] || statusColors.pending;
+      return {
+        id: b.id,
+        name: b.name,
+        telegram: (b.telegram || '').replace(/^@/, ''),
+        label: sess ? sess.label : 'Session removed',
+        dateFormatted: sess ? fmtDate(sess.date) : '',
+        size: b.size,
+        statusText: text,
+        statusStyle: `font-size:12px; font-weight:700; padding:4px 10px; border-radius:16px; background:${bg}; color:${color};`,
+      };
+    });
+
+    const invDraft = st.invDraft || st.inventory;
+    const sessDraft = st.sessDraft || st.sessions;
+    const invDirty = JSON.stringify(invDraft) !== JSON.stringify(st.inventory);
+    const sessDirty = JSON.stringify(sessDraft) !== JSON.stringify(st.sessions);
+
+    const inventoryRows = invDraft.map(row => ({
+      size: row.size,
+      count: row.count,
+      onChange: (e) => {
+        const v = Math.max(0, parseInt(e.target.value, 10) || 0);
+        this.setState(s => ({ invDraft: s.invDraft.map(r => r.size === row.size ? { ...r, count: v } : r), invSavedFlash: false }));
+      },
+    }));
+
+    const sessionRows = sessDraft.map(sess => ({
+      id: sess.id,
+      date: sess.date,
+      time: sess.time,
+      label: sess.label,
+      onDateChange: (e) => { const v = e.target.value; this.setState(s => ({ sessDraft: s.sessDraft.map(x => x.id === sess.id ? { ...x, date: v } : x), sessSavedFlash:false })); },
+      onTimeChange: (e) => { const v = e.target.value; this.setState(s => ({ sessDraft: s.sessDraft.map(x => x.id === sess.id ? { ...x, time: v } : x), sessSavedFlash:false })); },
+      onLabelChange: (e) => { const v = e.target.value; this.setState(s => ({ sessDraft: s.sessDraft.map(x => x.id === sess.id ? { ...x, label: v } : x), sessSavedFlash:false })); },
+      onDelete: () => this.setState(s => ({ sessDraft: s.sessDraft.filter(x => x.id !== sess.id), sessSavedFlash:false })),
+    }));
+
+    const addSessionDisabled = !(st.newSession.date && st.newSession.time.trim() && st.newSession.label.trim());
+    const addSessionButtonStyle = `padding:9px 18px; border-radius:6px; border:none; font-size:13px; font-weight:700; cursor:${addSessionDisabled ? 'not-allowed' : 'pointer'}; background:${addSessionDisabled ? '#e3e6ea' : '#2f6fed'}; color:${addSessionDisabled ? '#9ca3af' : '#ffffff'};`;
+
+    const saveInvDisabled = !invDirty;
+    const saveInvButtonStyle = `padding:11px 22px; border-radius:8px; border:none; font-size:14px; font-weight:700; cursor:${saveInvDisabled ? 'not-allowed' : 'pointer'}; background:${saveInvDisabled ? '#e3e6ea' : '#1f8a4c'}; color:${saveInvDisabled ? '#9ca3af' : '#ffffff'};`;
+    const saveSessDisabled = !sessDirty;
+    const saveSessButtonStyle = `padding:11px 22px; border-radius:8px; border:none; font-size:14px; font-weight:700; cursor:${saveSessDisabled ? 'not-allowed' : 'pointer'}; background:${saveSessDisabled ? '#e3e6ea' : '#1f8a4c'}; color:${saveSessDisabled ? '#9ca3af' : '#ffffff'};`;
+
+    return {
+      isBookView: view === 'book',
+      isMyView: view === 'my',
+      isAdminView: view === 'admin',
+      goBook: () => this.setState({ view:'book' }),
+      goMy: () => this.setState({ view:'my', mySearched:false }),
+      goAdmin: () => this.setState({ view:'admin' }),
+      tabBookStyle, tabMyStyle, tabAdminStyle, tabHoverStyle,
+
+      steps,
+      isStep1: curStep === 1,
+      isStep2: curStep === 2,
+      isStep3: curStep === 3,
+      isStep4: curStep === 4,
+      sessionCards,
+      selectedSessionSummary,
+      sizeOptions,
+      book: st.book,
+      backToStep1: () => this.setState(s => ({ book: { ...s.book, step:1 } })),
+      backToStep2: () => this.setState(s => ({ book: { ...s.book, step:2 } })),
+      summaryLine,
+      confirmDisabled,
+      confirmButtonStyle,
+      onNameChange: (e) => { const v = e.target.value; this.setState(s => ({ book: { ...s.book, name: v } })); },
+      onTelegramChange: (e) => { const v = e.target.value; this.setState(s => ({ book: { ...s.book, telegram: v } })); },
+      confirmBooking: () => {
+        if (confirmDisabled || !selSession) return;
+        const id = 'BKG-' + Date.now().toString(36).toUpperCase();
+        const row = {
+          id, session_id: selSession.id, size: st.book.size,
+          name: st.book.name.trim(), telegram: st.book.telegram.trim().replace(/^@/, ''),
+          status: 'pending',
+        };
+        this.sb.from('bookings').insert(row).then(() => this.loadAll());
+        this.setState(s => ({ lastBookingId: id, book: { ...s.book, step:4 } }));
+      },
+      lastBookingId: st.lastBookingId,
+      resetBooking: () => this.setState({ book: { step:1, sessionId:null, size:null, name:'', telegram:'' } }),
+
+      myTelegram: st.myTelegram,
+      onMyTelegramChange: (e) => { const v = e.target.value; this.setState({ myTelegram: v, mySearched:false }); },
+      searchMyBookings: () => this.setState({ mySearched:true }),
+      showMyEmpty: st.mySearched && normTg(st.myTelegram) && myMatches.length === 0,
+      showMyResults: st.mySearched && myMatches.length > 0,
+      myBookingCards,
+
+      needsPin: !st.adminAuthed,
+      adminAuthed: st.adminAuthed,
+      authEmail: st.authEmail,
+      authPassword: st.authPassword,
+      authError: st.authError,
+      onAuthEmailChange: (e) => this.setState({ authEmail: e.target.value, authError:false }),
+      onAuthPasswordChange: (e) => this.setState({ authPassword: e.target.value, authError:false }),
+      adminSignIn: () => {
+        this.sb.auth.signInWithPassword({ email: st.authEmail, password: st.authPassword }).then(({ error }) => {
+          if (error) this.setState({ authError:true });
+          else this.setState({ authError:false, authEmail:'', authPassword:'' });
+        });
+      },
+      logoutAdmin: () => { this.sb.auth.signOut(); this.setState({ adminTab:'dashboard' }); },
+
+      adminTabDashStyle, adminTabInvStyle, adminTabSessStyle,
+      isAdminDash: st.adminTab === 'dashboard',
+      isAdminInv: st.adminTab === 'inventory',
+      isAdminSess: st.adminTab === 'sessions',
+      setAdminDash: () => this.setState({ adminTab:'dashboard' }),
+      setAdminInv: () => this.setState({ adminTab:'inventory' }),
+      setAdminSess: () => this.setState({ adminTab:'sessions' }),
+
+      pendingCount: pending.length,
+      noPending: pending.length === 0,
+      pendingCards,
+      allBookingCards,
+      inventoryRows,
+      sessionRows,
+      newSession: st.newSession,
+      onNewDateChange: (e) => { const v = e.target.value; this.setState(s => ({ newSession: { ...s.newSession, date: v } })); },
+      onNewTimeChange: (e) => { const v = e.target.value; this.setState(s => ({ newSession: { ...s.newSession, time: v } })); },
+      onNewLabelChange: (e) => { const v = e.target.value; this.setState(s => ({ newSession: { ...s.newSession, label: v } })); },
+      addSessionDisabled,
+      addSessionButtonStyle,
+      addSession: () => {
+        if (addSessionDisabled) return;
+        const id = 'sess-' + Date.now().toString(36);
+        this.setState(s => ({
+          sessDraft: [...s.sessDraft, { id, date: s.newSession.date, time: s.newSession.time.trim(), label: s.newSession.label.trim() }],
+          newSession: { date:'', time:'', label:'' },
+          sessSavedFlash: false,
+        }));
+      },
+
+      invDirty,
+      sessDirty,
+      saveInvDisabled,
+      saveInvButtonStyle,
+      saveSessDisabled,
+      saveSessButtonStyle,
+      invSavedFlash: st.invSavedFlash,
+      sessSavedFlash: st.sessSavedFlash,
+      invStatusText: invDirty ? 'Unsaved changes' : (st.invSavedFlash ? 'Saved' : ''),
+      sessStatusText: sessDirty ? 'Unsaved changes' : (st.sessSavedFlash ? 'Saved' : ''),
+      invStatusStyle: `font-size:13px; font-weight:600; color:${invDirty ? '#9a6b00' : '#1f8a4c'};`,
+      sessStatusStyle: `font-size:13px; font-weight:600; color:${sessDirty ? '#9a6b00' : '#1f8a4c'};`,
+      saveInventory: () => {
+        if (saveInvDisabled) return;
+        this.sb.from('sizes').upsert(st.invDraft.map(r => ({ size:r.size, count:r.count }))).then(() => {
+          this.loadAll();
+          this.setState({ invSavedFlash:true });
+        });
+      },
+      saveSessions: () => {
+        if (saveSessDisabled) return;
+        const origIds = st.sessions.map(s => s.id);
+        const draftIds = st.sessDraft.map(s => s.id);
+        const removed = origIds.filter(id => !draftIds.includes(id));
+        const rows = st.sessDraft.map(s => ({ id:s.id, date:s.date, time:s.time, label:s.label }));
+        const ops = [];
+        if (rows.length) ops.push(this.sb.from('sessions').upsert(rows));
+        if (removed.length) ops.push(this.sb.from('sessions').delete().in('id', removed));
+        Promise.all(ops).then(() => {
+          this.loadAll();
+          this.setState({ sessSavedFlash:true });
+        });
+      },
+      isConfigured: st.configured,
+      notConfigured: st.loaded && !st.configured,
+    };
+  }
+}
+</script>
+</body>
+</html>
